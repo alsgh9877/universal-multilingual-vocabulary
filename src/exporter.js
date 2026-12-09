@@ -28,7 +28,7 @@
       .trim()
       .replace(/^#/, '')
       .replace(/\s+/g, '_')
-      .replace(/[^\w\uAC00-\uD7A3\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FAF:-]/g, '');
+      .replace(/[^\w\uAC00-\uD7A3\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FAF:\u00B7-]/g, '');
   }
 
   /**

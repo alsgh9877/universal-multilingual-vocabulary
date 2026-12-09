@@ -158,3 +158,15 @@
 
   return { runAllTests };
 }));
+
+// CLI 진입점: `node tests/test_suite.js` 직접 실행 시에도 실제로 검증한다.
+// (기존에는 runAllTests export만 있어 무출력 종료 코드 0의 false-pass가 발생했다.)
+if (typeof module === 'object' && module.exports && typeof require !== 'undefined' && require.main === module) {
+  module.exports.runAllTests().then((r) => {
+    for (const t of r.results) {
+      console.log(`[${t.passed ? 'PASS' : 'FAIL'}] ${t.name}${t.error ? ' - ' + t.error : ''} (${t.durationMs}ms)`);
+    }
+    console.log(`\nTotal: ${r.total} | Passed: ${r.passed} | Failed: ${r.failed}`);
+    process.exit(r.failed ? 1 : 0);
+  }).catch((e) => { console.error(e); process.exit(2); });
+}
