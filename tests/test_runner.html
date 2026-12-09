@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>UMV Automated Test Runner</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    .pass { color: #166534; background: #dcfce7; padding: 0.4rem 0.7rem; border-radius: 6px; margin-bottom: 0.4rem; }
+    .fail { color: #991b1b; background: #fee2e2; padding: 0.4rem 0.7rem; border-radius: 6px; margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>Universal Multilingual Vocabulary — 브라우저 자동 테스트 러너</h1>
+  <div id="summary">실행 중...</div>
+  <div id="output"></div>
+
+  <script src="../src/languages.js"></script>
+  <script src="../src/schema.js"></script>
+  <script src="../src/srs.js"></script>
+  <script src="../src/dedup.js"></script>
+  <script src="../src/dictionary-adapter.js"></script>
+  <script src="../src/importer.js"></script>
+  <script src="../src/exporter.js"></script>
+  <script src="../src/quiz.js"></script>
+  <script src="../src/storage.js"></script>
+  <script src="../src/synthetic-data.js"></script>
+  <script src="./test_suite.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      const report = await window.UMV_TESTS.runAllTests();
+      document.getElementById('summary').innerHTML =
+        `<h2>결과: ${report.passed} / ${report.total} 통과 (실패: ${report.failed})</h2>`;
+      document.getElementById('output').innerHTML = report.results.map(r =>
+        `<div class="${r.passed ? 'pass' : 'fail'}">
+          ${r.passed ? '✅ PASS' : '❌ FAIL'} — ${r.name} (${r.durationMs}ms) ${r.error ? `: ${r.error}` : ''}
+        </div>`
+      ).join('');
+    });
+  </script>
+</body>
+</html>

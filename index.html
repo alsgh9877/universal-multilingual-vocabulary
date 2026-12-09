@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Multilingual Vocabulary — 다국어 자동 단어장</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">UMV</span>
+        <div>
+          <h1>다국어 자동 단어장</h1>
+          <p class="brand-sub">Local-First · Zero-Server · SM-2 SRS · Anki Sync</p>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="주요 메뉴">
+        <button class="nav-btn active" data-tab="vocab">📚 단어장 (<span id="nav-total-count">0</span>)</button>
+        <button class="nav-btn" data-tab="study">🧠 학습·퀴즈 (<span id="nav-due-count">0</span>)</button>
+        <button class="nav-btn" data-tab="import">📥 가져오기·매핑</button>
+        <button class="nav-btn" data-tab="stats">📊 복습·오답통계</button>
+        <button class="nav-btn" data-tab="settings">⚙️ 언어·백업·정책</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-quick-add" class="btn btn-primary btn-sm">+ 새 어휘</button>
+        <button id="btn-export-anki" class="btn btn-outline btn-sm" title="Anki 호환 CSV 다운로드">Anki CSV</button>
+        <button id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="다크/라이트 테마 전환">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Status Banner -->
+    <div class="policy-banner" id="policy-banner">
+      <span>🔒 <strong>로컬 전용 모드</strong>: 서버 통신 없음 · 외부 사전 API 비활성(Mock 사전 검증 중) · 모든 학습 데이터는 브라우저 로컬에 저장됩니다.</span>
+      <button id="btn-approve-all-review" class="btn btn-xs btn-warning hidden">검토대기 일괄 승인 (<span id="banner-review-count">0</span>)</button>
+    </div>
+
+    <!-- TAB 1: VOCABULARY EXPLORER -->
+    <section id="tab-vocab" class="tab-panel active">
+      <div class="filter-bar card">
+        <div class="filter-row">
+          <input type="search" id="search-input" class="input" placeholder="표제어, 뜻, 굴절형(пишу, 食べた), 발음, 태그 검색..." />
+          <select id="filter-lang" class="select">
+            <option value="all">전체 언어</option>
+          </select>
+          <select id="filter-tag" class="select">
+            <option value="all">전체 분야/태그</option>
+          </select>
+          <select id="filter-status" class="select">
+            <option value="all">전체 검토상태</option>
+            <option value="auto_needs_review">⚠️ 자동보완·검토필요</option>
+            <option value="verified">✅ 검증완료</option>
+          </select>
+          <button id="btn-batch-enrich" class="btn btn-secondary btn-sm" title="발음·품사·예문이 비어 있는 단어를 모의 사전으로 자동 보완">✨ 빈 항목 자동보완</button>
+        </div>
+      </div>
+
+      <div id="vocab-grid" class="vocab-grid"></div>
+    </section>
+
+    <!-- TAB 2: STUDY & QUIZ -->
+    <section id="tab-study" class="tab-panel">
+      <div class="card study-controls">
+        <div class="filter-row">
+          <select id="study-mode" class="select">
+            <option value="flashcard">🃏 다국어 플래시카드 (SM-2)</option>
+            <option value="mcq">🔘 객관식 4지선다 퀴즈</option>
+            <option value="typing">⌨️ 직접 입력 주관식 퀴즈</option>
+          </select>
+          <select id="study-direction" class="select">
+            <option value="target_to_ko">외국어 → 한국어 뜻</option>
+            <option value="ko_to_target">한국어 뜻 → 외국어 표제어</option>
+          </select>
+          <select id="study-lang" class="select">
+            <option value="all">전체 언어</option>
+          </select>
+          <select id="study-tag" class="select">
+            <option value="all">전체 분야</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="study-due-only" checked />
+            <span>복습 예정(Due)만</span>
+          </label>
+          <button id="btn-start-session" class="btn btn-primary btn-sm">학습 시작 / 새로고침</button>
+        </div>
+      </div>
+
+      <div id="study-stage" class="study-stage"></div>
+    </section>
+
+    <!-- TAB 3: EXCEL / CSV / JSON IMPORT & AUTO MAPPING -->
+    <section id="tab-import" class="tab-panel">
+      <div class="card">
+        <h2>📥 기존 Excel(.xlsx) · CSV · JSON 단어장 가져오기</h2>
+        <p class="muted">기존에 사용하던 다국어 엑셀/CSV 파일을 선택하면 열 이름을 자동 분석해 표제어·뜻·발음·품사·예문·태그에 매핑합니다.</p>
+
+        <div class="import-dropzone" id="import-dropzone">
+          <input type="file" id="file-import-input" accept=".xlsx,.csv,.tsv,.json" />
+          <p><strong>파일 선택</strong> (.xlsx, .csv, .tsv, .json) — 로컬 브라우저 내에서만 파싱되며 외부로 전송되지 않습니다.</p>
+        </div>
+
+        <div id="sheet-selector-box" class="hidden mt-1">
+          <label for="xlsx-sheet-select"><strong>워크시트 선택:</strong></label>
+          <select id="xlsx-sheet-select" class="select inline-select"></select>
+        </div>
+
+        <div id="mapping-preview-box" class="hidden mt-1">
+          <h3>1단계: 열 자동 매핑 확인 및 수정</h3>
+          <div id="mapping-table-container" class="table-wrap"></div>
+
+          <div class="filter-row mt-1">
+            <div>
+              <label>기본 언어 (언어 열이 없을 때):</label>
+              <select id="import-default-lang" class="select">
+                <option value="auto">자동 감지 (문자셋 휴리스틱)</option>
+              </select>
+            </div>
+            <div>
+              <label>중복·동음이의어 처리 규칙:</label>
+              <select id="import-dedup-mode" class="select">
+                <option value="merge_sense">다의어(새 뜻)로 자동 병합</option>
+                <option value="new_homonym">동음이의어(#2, #3...)로 분리 등록</option>
+                <option value="skip">중복 표제어 건너뛰기</option>
+              </select>
+            </div>
+            <div>
+              <label>일괄 추가 태그 (선택):</label>
+              <input type="text" id="import-default-tag" class="input" placeholder="예: 기존엑셀이관" />
+            </div>
+          </div>
+
+          <div class="mt-1">
+            <label class="checkbox-label">
+              <input type="checkbox" id="import-auto-enrich" checked />
+              <span>가져오기 후 빈 발음·품사·예문을 모의 사전 어댑터로 자동 보완 (검토필요 상태로 표시)</span>
+            </label>
+          </div>
+
+          <div class="mt-1 flex-gap">
+            <button id="btn-execute-import" class="btn btn-primary">가져오기 실행</button>
+            <button id="btn-cancel-import" class="btn btn-ghost">취소</button>
+          </div>
+        </div>
+
+        <div id="import-result-log" class="mt-1"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SRS & ERROR STATISTICS -->
+    <section id="tab-stats" class="tab-panel">
+      <div id="stats-dashboard"></div>
+    </section>
+
+    <!-- TAB 5: SETTINGS, EXTENSIBLE LANGUAGES & BACKUP -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>🌐 지원 언어 및 사용자 언어 확장</h2>
+          <p class="muted">한국어(ko), 영어(en), 러시아어(ru), 일본어(ja) 외에 학습할 언어를 자유롭게 추가할 수 있습니다.</p>
+          <div id="language-list" class="tag-cloud mb-1"></div>
+
+          <form id="form-add-language" class="stack-form">
+            <div class="form-row">
+              <input type="text" id="new-lang-code" class="input" placeholder="언어 코드 (예: de, fr, zh, la)" required />
+              <input type="text" id="new-lang-name" class="input" placeholder="언어명 (예: 독일어, 라틴어)" required />
+            </div>
+            <div class="form-row">
+              <input type="text" id="new-lang-phonetic" class="input" placeholder="발음 표기 라벨 (예: 병음, 발음기호)" />
+              <select id="new-lang-dir" class="select">
+                <option value="ltr">좌→우 (LTR)</option>
+                <option value="rtl">우→좌 (RTL - 아랍어 등)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">+ 언어 확장 등록</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>💾 로컬 학습 기록 백업 · 복원 · 초기화</h2>
+          <p class="muted">IndexedDB 및 localStorage에 저장된 단어장, SM-2 복습 일정, 오답 통계를 JSON으로 백업하고 복원합니다.</p>
+          <div class="flex-gap mb-1">
+            <button id="btn-backup-json" class="btn btn-primary btn-sm">📤 전체 백업 다운로드 (JSON)</button>
+            <label class="btn btn-outline btn-sm file-btn">
+              📥 백업 파일 복원
+              <input type="file" id="input-restore-json" accept=".json" hidden />
+            </label>
+          </div>
+          <div class="flex-gap">
+            <button id="btn-reset-synthetic" class="btn btn-ghost btn-sm">🧪 합성 샘플 데이터로 초기화</button>
+          </div>
+
+          <hr class="divider" />
+          <h3>🔌 공개 사전 데이터 어댑터 정책</h3>
+          <div id="adapter-policy-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="모바일 하단 메뉴">
+    <button class="nav-btn active" data-tab="vocab">📚<span>단어장</span></button>
+    <button class="nav-btn" data-tab="study">🧠<span>학습</span></button>
+    <button class="nav-btn" data-tab="import">📥<span>가져오기</span></button>
+    <button class="nav-btn" data-tab="stats">📊<span>통계</span></button>
+    <button class="nav-btn" data-tab="settings">⚙️<span>설정</span></button>
+  </nav>
+
+  <!-- ADD / EDIT LEXEME MODAL -->
+  <dialog id="lexeme-modal" class="modal">
+    <form id="form-lexeme" class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">새 어휘 등록</h2>
+        <button type="button" id="btn-close-modal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+
+      <input type="hidden" id="edit-id" />
+
+      <div class="form-row">
+        <div>
+          <label>언어</label>
+          <select id="edit-lang" class="select"></select>
+        </div>
+        <div class="flex-2">
+          <label>표제어 (원형 / Lemma)</label>
+          <div class="input-group">
+            <input type="text" id="edit-lemma" class="input" required placeholder="예: писать, bank, 배, 食べる" />
+            <button type="button" id="btn-dict-lookup" class="btn btn-secondary btn-sm">✨ 모의 사전 자동보완</button>
+          </div>
+        </div>
+        <div>
+          <label>동음이의 번호</label>
+          <input type="number" id="edit-homonym" class="input" min="1" max="20" value="1" />
+        </div>
+      </div>
+
+      <div id="dict-lookup-candidates" class="candidate-box hidden"></div>
+      <div id="dedup-warning-box" class="warning-box hidden"></div>
+
+      <div class="form-row">
+        <div>
+          <label>발음 / 강세 / 요미가나</label>
+          <input type="text" id="edit-pronunciation" class="input" placeholder="예: /bæŋk/, писа́ть, はし" />
+        </div>
+        <div>
+          <label>어원 / 동음이의 구분 메모</label>
+          <input type="text" id="edit-etymology" class="input" placeholder="예: 동음이의어 ① 금융기관" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>다의어 의미 목록 (품사 · 뜻 · 예문)</label>
+        <div id="senses-editor"></div>
+        <button type="button" id="btn-add-sense" class="btn btn-ghost btn-xs mt-05">+ 다의어(추가 뜻) 행 추가</button>
+      </div>
+
+      <div class="form-group">
+        <label>굴절형 / 활용형 (형식: <code>굴절형:문법태그</code>, 세미콜론 <code>;</code> 구분)</label>
+        <input type="text" id="edit-inflections" class="input" placeholder="예: пишу:1인칭단수; писал:과거남성; написать:완료상" />
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>분야별 태그 (쉼표 구분)</label>
+          <input type="text" id="edit-tags" class="input" placeholder="예: 경제·금융, 기초동사" />
+        </div>
+        <div>
+          <label>검토 상태</label>
+          <select id="edit-review-status" class="select">
+            <option value="verified">✅ 검증완료</option>
+            <option value="auto_needs_review">⚠️ 자동생성·검토필요</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-modal" class="btn btn-ghost">취소</button>
+        <button type="submit" class="btn btn-primary">저장하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script defer src="./src/languages.js"></script>
+  <script defer src="./src/schema.js"></script>
+  <script defer src="./src/srs.js"></script>
+  <script defer src="./src/dedup.js"></script>
+  <script defer src="./src/dictionary-adapter.js"></script>
+  <script defer src="./src/importer.js"></script>
+  <script defer src="./src/exporter.js"></script>
+  <script defer src="./src/quiz.js"></script>
+  <script defer src="./src/storage.js"></script>
+  <script defer src="./src/synthetic-data.js"></script>
+  <script defer src="./src/app.js"></script>
+</body>
+</html>
